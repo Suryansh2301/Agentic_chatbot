@@ -1,4 +1,4 @@
-# LangGraph Chatbot 🤖
+# Agentic AI Chatbot 🤖
 
 An AI-powered conversational chatbot built using **LangGraph, LangChain, Groq, and Streamlit**. It supports intelligent conversations, maintains chat history, and uses external tools to retrieve current information about news, weather, and general knowledge.
 
