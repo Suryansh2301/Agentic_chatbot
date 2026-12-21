@@ -54,10 +54,11 @@ An AI-powered conversational chatbot built using **LangGraph, LangChain, Groq, a
 
 ```text
 Agentic_chatbot/
-│
+├── assets/
+│   └── architecture.png
 ├── frontend.py          # Streamlit chatbot interface
 ├── backend.py           # LangGraph workflow and Groq LLM
-├── news_tool.py         # Google News RSS search tool
+├── tools.py             # Google News RSS search tool
 ├── extra_tools.py       # Weather and Wikipedia tools
 ├── .env                 # Groq API key
 ├── requirements.txt     # Project dependencies
