@@ -8,7 +8,6 @@ from langchain_core.messages import HumanMessage
 st.set_page_config(page_title="LangGraph AI Chatbot",page_icon="💻",layout="centered")
 
 st.title("💻 AI Assistant")
-st.caption("Powered by LangGraph + Groq")
 
 
 # CONFIGURATION
@@ -51,9 +50,18 @@ if user_input:
         with st.spinner("Thinking and searching..."):
 
             try:
-                response = chatbot.invoke({ "messages": [HumanMessage(content=user_input)]},config=CONFIG)
+                # add the streaming response to the chat message
+                # when we use st.write_stream() → Displays the response + returns the complete response.
+                AI_message = st.write_stream((
+                                            message_chunk.content for message_chunk, metadata in chatbot.stream(
+                                                    {"messages": [HumanMessage(content=user_input)]},
+                                                    config=CONFIG,
+                                                    stream_mode="messages",
+                                                )
+                                            ))
+                # response = chatbot.invoke({ "messages": [HumanMessage(content=user_input)]},config=CONFIG)
 
-                AI_message = response["messages"][-1].content
+                # AI_message = response["messages"][-1].content
 
                 if not isinstance(AI_message, str):
                     AI_message = str(AI_message)
@@ -61,8 +69,9 @@ if user_input:
             except Exception as e:
 
                 AI_message = f"Something went wrong: {str(e)}"
+                st.error(AI_message)
 
-        st.markdown(AI_message)
+        # st.markdown(AI_message) ## this will Displays the response again.
 
 
     # SAVE RESPONSE

@@ -123,7 +123,8 @@ GENERAL RULES:
 llm = ChatGroq(
     model="openai/gpt-oss-120b",
     temperature=0.3,
-    max_tokens=1024
+    max_tokens=1024,
+    streaming = True
 )
 
 # Model	                 Best use case
