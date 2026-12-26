@@ -1,15 +1,16 @@
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict, Annotated
-from langchain_core.messages import BaseMessage, SystemMessage
+from langchain_core.messages import BaseMessage, SystemMessage, HumanMessage
 
 from langchain_groq import ChatGroq
-from langgraph.checkpoint.memory import InMemorySaver
+# from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph.message import add_messages
 
 from dotenv import load_dotenv
 from langgraph.prebuilt import ToolNode, tools_condition
 from extra_tools import get_weather, search_wikipedia
-
+import sqlite3
 from tools import search_news
 
 
@@ -100,7 +101,7 @@ WIKIPEDIA RESPONSE RULES:
 
 1. Explain the retrieved information in simple language.
 2. Use relevant headings and bullet points.
-3. Include the Wikipedia article title and link.
+3. Include the Wikipedia article title.
 4. Do not present Wikipedia content as the only authoritative source for high-stakes topics.
 5. Do not invent information missing from the article.
 
@@ -181,18 +182,43 @@ graph.add_conditional_edges(
 # After executing a tool, send its result back to the LLM.
 graph.add_edge("tools", "chat_node")
 
+conn = sqlite3.connect('chatbot.db', check_same_thread= False)  # Create or connect to the SQLite database
 
 
 # checkpoint saver
-saver = InMemorySaver()
+# saver = InMemorySaver()
+saver = SqliteSaver(conn = conn)
 
 chatbot = graph.compile(checkpointer=saver)
 
 
+def retrieve_all_threads():
+    """
+    Retrieve all unique thread IDs from the saved checkpoints in the database.
+    Returns a list of thread IDs.
+    """
+    all_thread = set()
+    for checkpoint in saver.list(None):  # List all saved checkpoints in the database
+        all_thread.add(checkpoint.config['configurable']['thread_id'])
+    return list(all_thread)
+
+# for testing the chatbot
+
+# CONFIG = {"configurable": {
+#         "thread_id": "session-12" # hard coded thread_id
+#         # "thread_id": st.session_state['thread_id'] # dynemic thread_id
+#     }}
 
 
+# response = chatbot.invoke(
+#     {"messages": [HumanMessage(content= "what is my name")]},
+#             config=CONFIG,
+#             # stream_mode="messages",
+#         )
 
 
+# # print(chatbot.get_state(config=CONFIG).values)
+# print(response)
 
 
 

@@ -7,3 +7,4 @@ python-dotenv
 
 feedparser 
 requests 
+langgraph-checkpoint-sqlite
