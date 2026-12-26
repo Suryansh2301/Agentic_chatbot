@@ -150,10 +150,10 @@ Open the local URL provided by Streamlit in your browser.
 
 ## 📌 Future Improvements
 
-- Long-term conversational memory.
+- Long-term conversational memory. Now it is add in project [Done]
 - Multiple LLM providers and model selection.
 - Improved agent routing and tool orchestration.
-- Persistent conversation storage.
+- Persistent conversation storage. Also this added [Done]
 - Better error handling and token optimization.
 - Deployment with Docker and cloud hosting.
 
