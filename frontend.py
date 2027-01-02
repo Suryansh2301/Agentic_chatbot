@@ -1,14 +1,17 @@
-
 import streamlit as st
 
-from backend import chatbot, retrieve_all_threads
+import backend
+from backend import chatbot, saver
+from chat_titles import (DEFAULT_TITLE, TitleStore, first_user_text, fallback_title,
+                         make_title, ordered_threads)
+from stream_filter import stream_reply, visible_text
 from langchain_core.messages import HumanMessage
 import uuid
 
 
 # utility function
 def generate_thread_id():
-    thread_id = uuid.uuid4()
+    thread_id = str(uuid.uuid4())  # same type as IDs read from the database
     return thread_id
 
 
@@ -27,9 +30,22 @@ def add_thread(thread_id):
 def load_conversation(thread_id):
     return chatbot.get_state(config={"configurable": {
         "thread_id": thread_id,
-    }}).values['messages']
+    }}).values.get('messages', [])
 
 
+def get_title(thread_id):
+    title = titles.get(thread_id)
+    if title is None:
+        # Older chats: name them from their first message (no LLM call)
+        text = first_user_text(load_conversation(thread_id))
+        if not text:
+            return DEFAULT_TITLE
+        title = fallback_title(text)
+        titles.set(thread_id, title)
+    return title
+
+
+titles = TitleStore()
 
 
 st.set_page_config(page_title="LangGraph AI Chatbot",page_icon="💻",layout="centered")
@@ -46,7 +62,7 @@ if 'thread_id' not in st.session_state:
     st.session_state['thread_id'] = generate_thread_id()
 
 if 'chat_threads' not in st.session_state:
-    st.session_state['chat_threads'] = retrieve_all_threads()
+    st.session_state['chat_threads'] = ordered_threads(saver)
 
 
 add_thread( st.session_state['thread_id'])
@@ -62,7 +78,8 @@ if st.sidebar.button('New Chat'):
 st.sidebar.header('Chats')
 
 for thread_id in st.session_state['chat_threads'][::-1]:
-    if st.sidebar.button(str(thread_id)): # make a string of thread id 
+    # key keeps buttons unique even when two chats share a title
+    if st.sidebar.button(get_title(thread_id), key=thread_id):
         st.session_state['thread_id'] = thread_id
         messages = load_conversation(thread_id) 
 
@@ -70,14 +87,12 @@ for thread_id in st.session_state['chat_threads'][::-1]:
 
         for msg in messages:
             if isinstance(msg, HumanMessage):
-                role = 'user'
+                role, content = 'user', msg.content
             else:
-                role = 'assistant'
+                role, content = 'assistant', visible_text(msg)
 
-            temp_messages.append({
-                'role': role,
-                'content' : msg.content
-            })
+            if content:  # skip tool output and empty tool-call messages
+                temp_messages.append({'role': role, 'content': content})
 
         st.session_state.history = temp_messages
 
@@ -120,13 +135,11 @@ if user_input:
             try:
                 # add the streaming response to the chat message
                 # when we use st.write_stream() → Displays the response + returns the complete response.
-                AI_message = st.write_stream((
-                                            message_chunk.content for message_chunk, metadata in chatbot.stream(
-                                                    {"messages": [HumanMessage(content=user_input)]},
-                                                    config=CONFIG,
-                                                    stream_mode="messages",
-                                                )
-                                            ))
+                AI_message = st.write_stream(stream_reply(
+                    chatbot,
+                    {"messages": [HumanMessage(content=user_input)]},
+                    CONFIG,
+                ))
                 # response = chatbot.invoke({ "messages": [HumanMessage(content=user_input)]},config=CONFIG)
 
                 # AI_message = response["messages"][-1].content
@@ -147,3 +160,9 @@ if user_input:
         "role": "assistant",
         "content": AI_message
     })
+
+    # NAME THE CHAT after its first message, then refresh the sidebar
+    if titles.get(st.session_state['thread_id']) is None:
+        titles.set(st.session_state['thread_id'],
+                make_title(user_input, getattr(backend, "title_llm", None)))
+        st.rerun()

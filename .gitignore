@@ -1,12 +1,26 @@
-venv/
-.venv/
-env/
-.venv
+# Secrets
 .env
-__pycache__/
+env/
 
-normal.txt
+# Virtual environments
+.venv/
+venv/
+
+# Python and test cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.pytest_cache
+
+# Local chat database
 chatbot.db
-tempCodeRunnerFile.py
 chatbot.db-shm
 chatbot.db-wal
+chatbot.db-journal
+
+# Editor, OS and scratch files
+.vscode/
+.DS_Store
+Thumbs.db
+tempCodeRunnerFile.py
+normal.txt
